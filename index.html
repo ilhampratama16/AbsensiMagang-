@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Monitoring & Input Absensi</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            padding: 20px;
+            background: #f4f4f4;
+        }
+        .container {
+            max-width: 800px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        input, button {
+            padding: 10px;
+            margin: 5px 0;
+            width: 100%;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            box-sizing: border-box;
+        }
+        button {
+            background: #3ecf8e;
+            color: white;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background: #3ecf8e;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>📡 Status: Connected</h2>
+
+    <div style="background:#eee;padding:15px;border-radius:8px;">
+        <h3>Input Absensi Baru</h3>
+        <input type="text" id="nama" placeholder="Nama lengkap">
+        <input type="date" id="tanggal">
+        <input type="text" id="kegiatan" placeholder="Project / Kegiatan">
+        <button onclick="kirimData()">Kirim ke Server</button>
+    </div>
+
+    <h3>Log Absensi</h3>
+    <table id="tabel-absen">
+        <thead>
+            <tr>
+                <th>Waktu Input</th>
+                <th>Tanggal</th>
+                <th>Nama</th>
+                <th>Kegiatan</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    const supabaseClient = supabase.createClient(
+        'https://cvapdbdyydtdozkczvky.supabase.co',
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN2YXBkYmR5eWR0ZG96a2N6dmt5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc2MjAxMjcsImV4cCI6MjA4MzE5NjEyN30.Bxj_5k09c4LCIwTtvnjotZoT4vDtjc62dBhZ1PxIqIg'
+    );
+
+    // Set tanggal otomatis hari ini
+    document.getElementById('tanggal').value =
+        new Date().toISOString().split('T')[0];
+
+    async function kirimData() {
+        const nama = document.getElementById('nama').value;
+        const tanggal = document.getElementById('tanggal').value;
+        const kegiatan = document.getElementById('kegiatan').value;
+
+        if (!nama || !tanggal || !kegiatan) {
+            alert('Semua field wajib diisi!');
+            return;
+        }
+
+        const { error } = await supabaseClient
+            .from('log_absensi')
+            .insert([{
+                nama_peserta: nama,
+                tanggal: tanggal,
+                kegiatan: kegiatan
+            }]);
+
+        if (error) {
+            alert('Error: ' + error.message);
+        } else {
+            alert('Absensi berhasil dikirim');
+            document.getElementById('nama').value = '';
+            document.getElementById('kegiatan').value = '';
+            ambilData();
+        }
+    }
+
+    async function ambilData() {
+        const { data, error } = await supabaseClient
+            .from('log_absensi')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+        if (error) return;
+
+        const tbody = document.querySelector('#tabel-absen tbody');
+        tbody.innerHTML = '';
+
+        data.forEach(row => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${new Date(row.created_at).toLocaleTimeString()}</td>
+                    <td>${row.tanggal}</td>
+                    <td>${row.nama_peserta}</td>
+                    <td>${row.kegiatan}</td>
+                </tr>
+            `;
+        });
+    }
+
+    ambilData();
+    setInterval(ambilData, 5000);
+</script>
+
+</body>
+</html>
